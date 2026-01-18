@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="DotNextClusterApp/DotNextClusterApp.csproj" />
+  <Project Path="DotNextClusterApp.AppHost/DotNextClusterApp.AppHost.csproj" />
+  <Project Path="DotNextClusterApp.ServiceDefaults/DotNextClusterApp.ServiceDefaults.csproj" />
+  <Project Path="DotNextClusterApp.Tests/DotNextClusterApp.Tests.csproj" />
+</Solution>

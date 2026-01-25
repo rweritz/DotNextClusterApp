@@ -11,9 +11,10 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="DotNext.AspNetCore.Cluster" Version="5.26.1" />
-    <PackageReference Include="DotNext.Net.Cluster" Version="5.26.1" />
+    <PackageReference Include="DotNext.AspNetCore.Cluster" Version="5.26.2" />
+    <PackageReference Include="DotNext.Net.Cluster" Version="5.26.2" />
     <PackageReference Include="protobuf-net" Version="3.2.56" />
+    <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>

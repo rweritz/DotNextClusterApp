@@ -1,5 +1,6 @@
 ﻿using DotNext.Net.Cluster;
 using DotNext.Net.Cluster.Consensus.Raft;
+using Serilog;
 using System.Diagnostics;
 
 namespace DotNextClusterApp;
@@ -11,10 +12,13 @@ internal sealed class ClusterConfigurator : IClusterMemberLifetime
         Debug.Assert(cluster is IRaftCluster);
         var term = ((IRaftCluster)cluster).Term;
         var timeout = ((IRaftCluster)cluster).ElectionTimeout;
-        Console.WriteLine(leader is null
-            ? "Consensus cannot be reached"
-            : $"New cluster leader is elected. Leader address is {leader.EndPoint}");
-        Console.WriteLine($"Term of local cluster member is {term}. Election timeout {timeout}");
+        
+        if (leader is null)
+            Log.Warning("Consensus cannot be reached");
+        else
+            Log.Information("New cluster leader is elected. Leader address is {LeaderEndPoint}", leader.EndPoint);
+        
+        Log.Information("Term of local cluster member is {Term}. Election timeout {ElectionTimeout}", term, timeout);
     }
 
     public void OnStart(IRaftCluster cluster, IDictionary<string, string> metadata)

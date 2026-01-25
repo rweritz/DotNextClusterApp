@@ -1,11 +1,8 @@
 ﻿using System.Globalization;
-using System.Net;
-using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using DotNext;
 using DotNext.Net.Cluster.Consensus.Raft;
 using DotNext.Net.Cluster.Consensus.Raft.Http;
-using DotNext.Net.Cluster.Consensus.Raft.Membership;
 using DotNextClusterApp;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Connections;
@@ -14,20 +11,32 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using SslOptions = DotNext.Net.Security.SslOptions;
+using Serilog;
 
-switch (args.LongLength)
+// Configure Serilog
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+    .CreateLogger();
+
+try
 {
-    case 0:
-        Console.WriteLine("Port number and protocol are not specified");
-        break;
-    case 1:
-        await UseAspNetCoreHost(int.Parse(args[0]));
-        break;
-    case 2:
-        await UseAspNetCoreHost(int.Parse(args[0]), args[1]);
-        break;
+    switch (args.LongLength)
+    {
+        case 0:
+            Log.Warning("Port number and protocol are not specified");
+            break;
+        case 1:
+            await UseAspNetCoreHost(int.Parse(args[0]));
+            break;
+        case 2:
+            await UseAspNetCoreHost(int.Parse(args[0]), args[1]);
+            break;
+    }
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
 }
 
 return;
@@ -37,8 +46,9 @@ static async Task UseAspNetCoreHost(int port, string? persistentStorage = null)
     var configuration = new Dictionary<string, string?>
     {
         { "partitioning", "false" },
-        { "lowerElectionTimeout", "150" },
-        { "upperElectionTimeout", "1000" },
+        { "lowerElectionTimeout", "1000" },
+        { "upperElectionTimeout", "5000" },
+        { "heartbeatThreshold", "0.25" },  // Heartbeat at 25% of election timeout (more frequent)
         { "requestTimeout", "00:10:00" },
         { "publicEndPoint", $"https://localhost:{port}" },
         { "coldStart", "false" },
@@ -67,7 +77,7 @@ static async Task UseAspNetCoreHost(int port, string? persistentStorage = null)
             .AddSingleton<IHostedService, DataModifier>();
     }
     
-    ConfigureLogging(builder.Logging);
+    builder.Host.UseSerilog(Log.Logger, dispose: true);
     builder.JoinCluster();
     
     await using var app = builder.Build();
@@ -101,13 +111,13 @@ static async Task UseAspNetCoreHost(int port, string? persistentStorage = null)
     
     static Task PutOrder(long id)
     {
-        Console.WriteLine("Order {0} is created", id);
+        Log.Information("Order {OrderId} is created", id);
         return Task.CompletedTask;
     }
     
     static Task DeleteOrder(long id)
     {
-        Console.WriteLine("Order {0} is created", id);
+        Log.Information("Order {OrderId} is deleted", id);
         return Task.CompletedTask;
     }
     
@@ -129,9 +139,6 @@ static async Task UseAspNetCoreHost(int port, string? persistentStorage = null)
     }
 }
 
-static void ConfigureLogging(ILoggingBuilder builder)
-    => builder.AddConsole().SetMinimumLevel(LogLevel.Error);
-    
 static X509Certificate2 LoadCertificate()
 {
     var certPath = Path.Combine(AppContext.BaseDirectory, "node.pfx");

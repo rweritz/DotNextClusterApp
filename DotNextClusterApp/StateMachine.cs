@@ -5,6 +5,7 @@ using DotNextClusterApp.Commands;
 using DotNextClusterApp.Model;
 using Microsoft.Extensions.Configuration;
 using ProtoBuf;
+using Serilog;
 
 namespace DotNextClusterApp;
 
@@ -16,7 +17,12 @@ internal sealed class StateMachine : MemoryBasedStateMachine
     private Dictionary<long, Order> _orders = new();
 
     public StateMachine(string path)
-        : base(path, 50, new Options { InitialPartitionSize = 50 * 8, UseCaching = true }) 
+        : base(path, 50, new Options 
+        { 
+            InitialPartitionSize = 50 * 8, 
+            UseCaching = true,
+            CompactionMode = CompactionMode.Foreground  // Run compaction in parallel with commit process
+        }) 
     {
         _interpreter = new CommandInterpreter.Builder()
             .Add<UpsetOrderCommand>(HandleUpsertOrderAsync)
@@ -47,12 +53,14 @@ internal sealed class StateMachine : MemoryBasedStateMachine
         };
         
         _orders[order.Id] = order;
+        Log.Information("Order applied: {Order}", order);
         return ValueTask.CompletedTask;
     }
 
     private ValueTask HandleWithdrawOrderAsync(WithdrawOrderCommand command, CancellationToken token)
     {
         _orders.Remove(command.OrderId);
+        Log.Information("Order withdrawn: {OrderId}", command.OrderId);
         return ValueTask.CompletedTask;
     }
 

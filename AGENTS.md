@@ -89,12 +89,98 @@ dotnet build
 # Run with Aspire
 dotnet run --project DotNextClusterApp.AppHost
 
+# Run with Aspire CLI (preferred)
+aspire run
+
 # Run tests
 dotnet test
 
 # Run single node manually
 dotnet run --project DotNextClusterApp -- 3262 node1
 ```
+
+## Aspire Orchestration
+
+This repository uses **.NET Aspire** as the orchestrator for the entire application. Aspire handles configuring dependencies, building, and running the application. The resources that make up the application are defined in `AppHost.cs` including application code and external dependencies.
+
+### General Recommendations for Working with Aspire
+
+1. **Before making any changes**, always run the apphost using `aspire run` and inspect the state of resources to make sure you are building from a known state.
+2. Changes to the `AppHost.cs` file will require a restart of the application to take effect.
+3. Make changes incrementally and run the aspire application using the `aspire run` command to validate changes.
+4. Use the Aspire MCP tools to check the status of resources and debug issues.
+5. **Avoid persistent containers** early during development to prevent state management issues when restarting the app.
+
+### Running with Aspire
+
+To run the application:
+
+```bash
+aspire run
+```
+
+If there is already an instance of the application running, it will prompt to stop the existing instance. You only need to restart the application if code in `AppHost.cs` is changed, but if you experience problems it can be useful to reset everything to the starting state.
+
+### Aspire MCP Tools
+
+When using Aspire MCP tools, the following capabilities are available:
+
+| Tool | Purpose |
+|------|---------|
+| **list resources** | Check the status of resources defined in the app model |
+| **execute resource command** | Restart resources or perform other actions |
+| **list integrations** | Get available integrations with current versions |
+| **get integration docs** | Fetch documentation for specific integrations |
+| **list structured logs** | Get details about structured logs for debugging |
+| **list console logs** | Get details about console logs for debugging |
+| **list traces** | Get details about distributed traces |
+| **list trace structured logs** | Get logs related to a specific trace |
+| **select apphost** | Switch between multiple app hosts in a workspace |
+| **list apphosts** | Get details about active app hosts |
+
+### Debugging with Aspire
+
+Aspire captures rich logs and telemetry for all resources. When debugging issues:
+
+1. Use **list structured logs** to get structured log details
+2. Use **list console logs** to get console output
+3. Use **list traces** to examine distributed traces
+4. Use **list trace structured logs** to correlate logs with traces
+
+### Adding Integrations
+
+When adding a resource to the app model:
+
+1. First use the **list integrations** tool to get current versions of available integrations
+2. Try to use integration versions that align with the `Aspire.AppHost.Sdk` version
+3. Use the **get integration docs** tool to fetch the latest documentation
+4. Follow the documentation links for additional guidance
+
+### Updating Aspire
+
+To update the Aspire apphost:
+
+```bash
+aspire update
+```
+
+This updates the apphost and some Aspire-specific packages in referenced projects. You may need to manually update other packages for compatibility. Consider using `dotnet-outdated`:
+
+```bash
+# Install the tool
+dotnet tool install --global dotnet-outdated-tool
+
+# Check for outdated packages
+dotnet-outdated
+```
+
+### Important Aspire Notes
+
+- **The Aspire workload is obsolete** - Never attempt to install or use the Aspire workload
+- **Prefer official documentation** when available:
+  - https://aspire.dev
+  - https://learn.microsoft.com/dotnet/aspire
+  - https://nuget.org (for integration package details)
 
 ### Common Issues
 

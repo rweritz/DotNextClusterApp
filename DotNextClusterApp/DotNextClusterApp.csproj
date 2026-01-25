@@ -26,7 +26,7 @@
     <Folder Include="node2\" />
     <Folder Include="node3\" />
   </ItemGroup>
-
+  
   <ItemGroup>
     <None Update="node.pfx">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
